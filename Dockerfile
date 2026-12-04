@@ -2,9 +2,9 @@
 # Imagen base: R 4.4.2 sobre Ubuntu 24.04 (incluye Python 3.12)
 FROM rocker/r-ver:4.4.2
 
-# Python y herramientas para crear el entorno virtual
+# Python, herramientas para el entorno virtual y libpython (reticulate la necesita)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 python3-venv python3-pip \
+ && apt-get install -y --no-install-recommends python3 python3-venv python3-pip libpython3-dev \
  && rm -rf /var/lib/apt/lists/*
 
 # Paquetes de R (binarios precompilados)
