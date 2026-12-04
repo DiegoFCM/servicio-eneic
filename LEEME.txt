@@ -1,0 +1,41 @@
+Servicio ENEIC: ejecutar desde la carpeta descomprimida.
+Usa R (plumber y reticulate) y Python 3.13. Las versiones de Colab están en versiones.json.
+Windows, desde PowerShell:
+  py -3.13 -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  Rscript -e "install.packages(c('plumber','reticulate'), repos='https://cloud.r-project.org')"
+  Rscript iniciar.R
+Linux/macOS: python3.13 -m venv .venv y .venv/bin/python -m pip install -r requirements.txt;
+los comandos de R son iguales. En RStudio también podés abrir la carpeta como directorio
+de trabajo e iniciar con source("iniciar.R").
+
+Probar desde otra terminal en la misma carpeta (Windows):
+  .\.venv\Scripts\python.exe probar.py http://127.0.0.1:8000/predecir
+Se comparan tres respuestas HTTP contra Colab. Para probar el cálculo sin HTTP,
+ejecutar probar.py sin argumentos. En Linux/macOS usar .venv/bin/python.
+
+Shiny envía POST /predecir, Content-Type application/json, con un objeto por trabajador.
+Los 11 campos se ven en casos_prueba.json: quitar prob_regresion_logistica al enviar.
+Un ingreso sin dato se envía como null y Q0 como 0. Horas son semanales e ingreso
+es mensual en quetzales. La respuesta contiene probabilidad_informalidad (0 a 1),
+clasificacion, umbral y version_modelo. Valores inválidos producen HTTP 400.
+Para publicar, configurar HOST y PORT según el servidor y dar al tablero la URL HTTPS.
+
+Cambios versión 2 (Diego Cabrera):
+- GET /salud: devuelve estado, version_modelo y umbral. Abrir http://127.0.0.1:8000/salud
+  para confirmar que el servicio está activo antes de usar el tablero.
+- Nuevas validaciones (HTTP 400): edad entre 15 y 99 años, y actividad_2d_codigo
+  debe corresponder a actividad_1d_codigo (rangos CIIU Rev. 4 verificados con los
+  86 pares de los seis trimestres de la ENEIC).
+- El modelo no cambió: los tres casos de probar.py dan la misma probabilidad.
+- La respuesta incluye además success, modelo, prob_regresion_logistica y
+  pred_rl_corte_045 (nombres que usa el tablero). Los errores devuelven success = false.
+- El tablero NO debe enviar prob_regresion_logistica: es la respuesta esperada de los
+  casos de prueba y el servicio rechaza cualquier campo adicional.
+
+Publicación en Render (Docker):
+- El Dockerfile usa R 4.4.2 sobre Ubuntu 24.04 con Python 3.12 y las mismas
+  versiones de requirements.txt. El modelo da los mismos resultados con Python 3.12.
+- iniciar.R lee HOST y PORT; en Render HOST=0.0.0.0 y Render asigna PORT.
+- Plan gratuito: el servicio se suspende tras 15 minutos sin uso; la primera
+  consulta después puede tardar cerca de un minuto. Abrir /salud antes de usarlo.
